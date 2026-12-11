@@ -26,7 +26,8 @@ export class NewExpenseDialogComponent implements OnInit {
   @Input() expense: Expense;
 
   protected newExpense: Partial<Expense> = {};
-  protected participants: ExpensesListParticipant[] = [];
+  // Passati dalla schermata della lista se gia' caricati; altrimenti li legge il dialogo.
+  @Input() participants: ExpensesListParticipant[] = [];
   protected expenseTypes: ExpenseType[] = [];
   protected expenseTooltip: string[] = [];
   protected maxInputText = Constants.maxInputText;
@@ -49,7 +50,7 @@ export class NewExpenseDialogComponent implements OnInit {
 
   ngOnInit(): void {
     this.newExpense = this.expense ? Object.assign({}, this.expense) : {};
-    this.getParticipants(this.listID);
+    if (!this.participants.length) this.getParticipants(this.listID);
     this.getExpenseTooltip(this.listID);
     this.setDefaultFields();
     this.pgExpenseTypeService.getAll().subscribe({

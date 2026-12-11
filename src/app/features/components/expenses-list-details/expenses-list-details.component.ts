@@ -17,6 +17,7 @@ import { ExpensesListService } from 'src/app/core/services/postgres/expenses-lis
 import { ExpensesListActionsService } from 'src/app/core/services/postgres/expenses-list/expenses-list-actions.service';
 import { UserService } from 'src/app/core/services/postgres/user/user.service';
 import { ExpensesListParticipantService } from 'src/app/core/services/postgres/expenses-list/expenses-list-participant.service';
+import { ExpensesListParticipant } from 'src/app/core/services/postgres/expenses-list/expenses-list-participant';
 import DateUtils from 'src/app/shared/utils/date-utils';
 import MathUtils from 'src/app/shared/utils/math-utils';
 import ListUtils from 'src/app/shared/utils/list-utils';
@@ -31,6 +32,8 @@ export class ExpenseListDetailsComponent implements OnInit, OnDestroy {
 
   protected expenses: Expense[] = [];
   protected expensesList: ExpensesList | null = null;
+  // Caricati con la lista e passati al dialogo spesa, cosi' "Pagato da" e "Divisa tra" sono subito pronti.
+  private participants: ExpensesListParticipant[] = [];
   protected expensesListTotalAmount: number = 0;
   protected expensesLoaded = false;
   private listID: number;
@@ -84,9 +87,11 @@ export class ExpenseListDetailsComponent implements OnInit, OnDestroy {
       list: this.pgExpensesListService.getById(id),
       expenses: this.pgExpenseService.getByListId(id),
       balance: this.pgExpensesListService.getBalance(id),
+      participants: this.pgParticipantService.getByListId(id),
     }).subscribe({
-      next: ({ list, expenses: res, balance }) => {
+      next: ({ list, expenses: res, balance, participants }) => {
         this.expensesList = list;
+        this.participants = participants.participants;
         this.expenses = res.expenses;
         this.expensesListTotalAmount = MathUtils.totalAmount(res.expenses);
         this.expensesLoaded = true;
@@ -121,6 +126,7 @@ export class ExpenseListDetailsComponent implements OnInit, OnDestroy {
     modalInsert.componentInstance.listID = this.listID;
     modalInsert.componentInstance.action = action;
     modalInsert.componentInstance.expense = expense;
+    modalInsert.componentInstance.participants = this.participants;
     modalInsert.result.then(() => this.reloadExpenses()).catch(() => {});
   }
 
