@@ -34,6 +34,9 @@ export class NewExpenseDialogComponent implements OnInit {
   protected touched = { name: false, amount: false, buyer: false, date: false };
   protected selectedDate: string = '';
   protected selectedTypeId: number | null = null;
+  // Quote per partecipante (vedi Expense.shares). Modificabili solo con piu' di un partecipante.
+  protected shares: { [userId: string]: number } = {};
+  protected readonly maxShare = 99;
 
   constructor(
     public modalService: NgbActiveModal,
@@ -70,6 +73,28 @@ export class NewExpenseDialogComponent implements OnInit {
     }
 
     this.selectedTypeId = this.expense?.expense_type_id ?? 1;
+    this.shares = { ...(this.expense?.shares ?? {}) };
+  }
+
+  get showShares(): boolean { return this.participants.length > 1; }
+
+  protected shareActive = (p: ExpensesListParticipant) => this.shareOf(p.user_id) > 0;
+
+  shareOf(userId: number): number { return this.shares[userId] ?? 1; }
+
+  changeShare(userId: number, delta: number) {
+    this.shares[userId] = Math.min(this.maxShare, Math.max(0, this.shareOf(userId) + delta));
+  }
+
+  private sharesPayload(): { shares?: { [userId: string]: number } } {
+    // Partecipanti non caricati: non si inviano, il backend lascia le quote salvate.
+    if (!this.showShares) return {};
+    const shares: { [userId: string]: number } = {};
+    this.participants.forEach(p => {
+      const w = this.shareOf(p.user_id);
+      if (w !== 1) shares[p.user_id] = w;
+    });
+    return { shares };
   }
 
   getParticipants(listId: number) {
@@ -97,7 +122,8 @@ export class NewExpenseDialogComponent implements OnInit {
     return this.isValidExpense(this.newExpense.name!)
       && this.isValidAmount(this.newExpense.amount!)
       && !!this.selectedBuyerName
-      && !!this.selectedDate;
+      && !!this.selectedDate
+      && (!this.showShares || this.participants.some(p => this.shareOf(p.user_id) > 0));
   }
 
   isValidAmount(amount: number) { return MathUtils.isMoreThanZero(amount); }
@@ -116,6 +142,7 @@ export class NewExpenseDialogComponent implements OnInit {
         expense_list_id: this.listID,
         expense_date: expenseDate,
         expense_type_id: this.selectedTypeId,
+        ...this.sharesPayload(),
       }).subscribe({
         next: () => this.modalService.close(),
         error: (e) => console.error('NewExpenseDialogComponent.close insert: ', e)
@@ -135,6 +162,7 @@ export class NewExpenseDialogComponent implements OnInit {
         expense_owner_user_id: buyer.user_id,
         modified_by: modifiedById,
         expense_type_id: this.selectedTypeId,
+        ...this.sharesPayload(),
       }).subscribe({
         next: () => this.modalService.close(),
         error: (e) => console.error('NewExpenseDialogComponent.close update: ', e)

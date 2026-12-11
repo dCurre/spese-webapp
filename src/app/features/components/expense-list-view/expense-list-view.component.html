@@ -157,6 +157,9 @@
                             <span *ngIf="expense.expense_type">
                                 <i class="fa" [ngClass]="expenseTypeIcon(expense.expense_type)"></i> {{expense.expense_type}}
                             </span>
+                            <span *ngIf="sharesSummary(expense) as summary">
+                                <i class="fa fa-users"></i> {{summary}}
+                            </span>
                         </div>
                         <div *ngIf="hasBeenModified(expense)" class="expense-modified">
                             <i class="fa fa-pen fa-xs"></i> {{expense.updated_at | date:'dd/MM/yyyy HH:mm'}}

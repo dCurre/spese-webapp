@@ -13,6 +13,23 @@ import { expenseTypeIcon, expenseTypeAccent } from 'src/app/shared/utils/expense
 })
 export class ExpenseListViewComponent {
 
+  /** Riepilogo quote non standard ("Esclusi: Marco · Anna ×2"), null se divisa tra tutti. */
+  sharesSummary(expense: Expense): string | null {
+    const shares = expense.shares ?? {};
+    const ids = Object.keys(shares);
+    if (!ids.length) return null;
+    const names = new Map<string, string>();
+    this.expenses.forEach(e => e.owner && names.set(String(e.owner.id), `${e.owner.name} ${e.owner.surname ?? ''}`.trim()));
+    (this.expensesList?.participants ?? []).forEach(p => names.set(String(p.user_id), `${p.name} ${p.surname ?? ''}`.trim()));
+    const excluded = ids.filter(id => shares[id] === 0 && names.has(id)).map(id => names.get(id));
+    const multiple = ids.filter(id => shares[id] > 1 && names.has(id)).map(id => `${names.get(id)} ×${shares[id]}`);
+    const parts = [
+      ...(excluded.length ? [`Esclusi: ${excluded.join(', ')}`] : []),
+      ...(multiple.length ? [multiple.join(', ')] : []),
+    ];
+    return parts.length ? parts.join(' · ') : null;
+  }
+
   @Input() expensesList: ExpensesList | null = null;
   @Input() expenses: Expense[] = [];
   @Input() expensesLoaded: boolean = false;

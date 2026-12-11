@@ -67,6 +67,27 @@
             </span>
         </div>
 
+        <div class="field-group" *ngIf="showShares">
+            <label class="field-label">Divisa tra</label>
+            <div class="share-row" *ngFor="let p of participants">
+                <span class="share-name">{{p.name}} {{p.surname ?? ''}}</span>
+                <button type="button" class="share-btn" (click)="changeShare(p.user_id, -1)"
+                    [disabled]="shareOf(p.user_id) === 0" aria-label="Diminuisci quota">
+                    <i class="fa fa-minus"></i>
+                </button>
+                <span class="share-value" [class.excluded]="shareOf(p.user_id) === 0">
+                    {{shareOf(p.user_id) === 0 ? 'escluso' : '×' + shareOf(p.user_id)}}
+                </span>
+                <button type="button" class="share-btn" (click)="changeShare(p.user_id, 1)"
+                    [disabled]="shareOf(p.user_id) >= maxShare" aria-label="Aumenta quota">
+                    <i class="fa fa-plus"></i>
+                </button>
+            </div>
+            <span class="field-error" *ngIf="!participants.some(shareActive)">
+                Almeno una persona deve dividere la spesa.
+            </span>
+        </div>
+
         <div class="field-group">
             <label class="field-label">Tipologia</label>
             <select name="expenseType" [(ngModel)]="selectedTypeId" class="field-input">
