@@ -69,20 +69,36 @@
 
         <div class="field-group" *ngIf="showShares">
             <label class="field-label">Divisa tra</label>
-            <div class="share-row" *ngFor="let p of participants">
-                <span class="share-name">{{p.name}} {{p.surname ?? ''}}</span>
-                <button type="button" class="share-btn" (click)="changeShare(p.user_id, -1)"
-                    [disabled]="shareOf(p.user_id) === 0" aria-label="Diminuisci quota">
-                    <i class="fa fa-minus"></i>
-                </button>
-                <span class="share-value" [class.excluded]="shareOf(p.user_id) === 0">
-                    {{shareOf(p.user_id) === 0 ? 'escluso' : '×' + shareOf(p.user_id)}}
-                </span>
-                <button type="button" class="share-btn" (click)="changeShare(p.user_id, 1)"
-                    [disabled]="shareOf(p.user_id) >= maxShare" aria-label="Aumenta quota">
-                    <i class="fa fa-plus"></i>
-                </button>
-            </div>
+            <div class="share-summary">{{sharesSummary()}}</div>
+            <ng-container *ngFor="let p of participants">
+                <div class="share-row" [class.off]="shareOf(p.user_id) === 0">
+                    <span class="share-avatar">{{(p.name || '?')[0].toUpperCase()}}</span>
+                    <span class="share-name">{{p.name}} {{p.surname ?? ''}}</span>
+                    <button type="button" class="share-amount" *ngIf="shareOf(p.user_id) > 0"
+                        (click)="expandedId = expandedId === p.user_id ? null : p.user_id" title="Cambia quota">
+                        {{amountOf(p.user_id) !== null ? (amountOf(p.user_id) | eur) : '×' + shareOf(p.user_id)}}
+                        <span class="share-x" *ngIf="shareOf(p.user_id) > 1 && amountOf(p.user_id) !== null">×{{shareOf(p.user_id)}}</span>
+                    </button>
+                    <span class="share-excluded" *ngIf="shareOf(p.user_id) === 0">escluso</span>
+                    <label class="share-switch">
+                        <input type="checkbox" [checked]="shareOf(p.user_id) > 0" (change)="toggleShare(p.user_id)"
+                            [attr.aria-label]="'Includi ' + p.name">
+                        <span></span>
+                    </label>
+                </div>
+                <div class="share-stepper" *ngIf="expandedId === p.user_id && shareOf(p.user_id) > 0">
+                    <span class="share-stepper-label">Quote di {{p.name}}</span>
+                    <button type="button" class="share-btn" (click)="changeShare(p.user_id, -1)"
+                        [disabled]="shareOf(p.user_id) <= 1" aria-label="Diminuisci quota">
+                        <i class="fa fa-minus"></i>
+                    </button>
+                    <b>×{{shareOf(p.user_id)}}</b>
+                    <button type="button" class="share-btn" (click)="changeShare(p.user_id, 1)"
+                        [disabled]="shareOf(p.user_id) >= maxShare" aria-label="Aumenta quota">
+                        <i class="fa fa-plus"></i>
+                    </button>
+                </div>
+            </ng-container>
             <span class="field-error" *ngIf="!participants.some(shareActive)">
                 Almeno una persona deve dividere la spesa.
             </span>

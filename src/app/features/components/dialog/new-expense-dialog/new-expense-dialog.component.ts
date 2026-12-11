@@ -80,6 +80,38 @@ export class NewExpenseDialogComponent implements OnInit {
   get showShares(): boolean { return this.participants.length > 1; }
 
   protected shareActive = (p: ExpensesListParticipant) => this.shareOf(p.user_id) > 0;
+  protected expandedId: number | null = null;
+
+  private get totalQuotes(): number {
+    return this.participants.reduce((sum, p) => sum + this.shareOf(p.user_id), 0);
+  }
+
+  /** Quanto paga una persona (importo * quota / quote totali), null se l'importo non c'è. */
+  amountOf(userId: number): number | null {
+    const amount = Number(this.newExpense.amount);
+    const total = this.totalQuotes;
+    if (!(amount > 0) || !total) return null;
+    return Math.round(amount * this.shareOf(userId) / total * 100) / 100;
+  }
+
+  sharesSummary(): string {
+    const included = this.participants.filter(this.shareActive).length;
+    const total = this.totalQuotes;
+    const multi = total !== included;
+    let s = included === 1 ? '1 persona' : `${included} persone`;
+    if (multi) s += `, ${total} quote`;
+    const amount = Number(this.newExpense.amount);
+    if (amount > 0 && total) {
+      const each = (Math.round(amount / total * 100) / 100).toLocaleString('it-IT', { style: 'currency', currency: 'EUR' });
+      s += multi ? ` · ${each} a quota` : ` · ${each} a testa`;
+    }
+    return s;
+  }
+
+  toggleShare(userId: number) {
+    this.shares[userId] = this.shareOf(userId) > 0 ? 0 : 1;
+    if (this.expandedId === userId) this.expandedId = null;
+  }
 
   shareOf(userId: number): number { return this.shares[userId] ?? 1; }
 
