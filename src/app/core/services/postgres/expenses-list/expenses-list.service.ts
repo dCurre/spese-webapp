@@ -60,7 +60,7 @@ export class ExpensesListService {
     return this.http.post<{ id: number }>(`${this.baseUrl}/join/${encodeURIComponent(token)}`, {});
   }
 
-  getBalance(listId: number): Observable<{ balance: SaldoDetails[]; totals: { name: string; amount: number }[] }> {
-    return this.http.get<{ balance: SaldoDetails[]; totals: { name: string; amount: number }[] }>(`${this.baseUrl}/${listId}/balance`);
+  getBalance(listId: number): Observable<{ balance: SaldoDetails[]; by_purchase?: SaldoDetails[]; totals: { name: string; amount: number }[] }> {
+    return this.http.get<{ balance: SaldoDetails[]; by_purchase?: SaldoDetails[]; totals: { name: string; amount: number }[] }>(`${this.baseUrl}/${listId}/balance`);
   }
 }

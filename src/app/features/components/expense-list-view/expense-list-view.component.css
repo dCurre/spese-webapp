@@ -863,3 +863,34 @@
         padding: 0.75rem 0.875rem;
     }
 }
+
+.balance-toggle {
+    display: flex;
+    gap: 4px;
+    margin: 8px 12px 4px;
+    padding: 3px;
+    border-radius: 10px;
+    background: rgba(127, 127, 127, .12);
+}
+
+.balance-toggle button {
+    flex: 1;
+    border: 0;
+    border-radius: 8px;
+    padding: 6px 8px;
+    background: transparent;
+    color: inherit;
+    font-size: .85rem;
+}
+
+.balance-toggle button.active {
+    background: #00b37e;
+    color: #fff;
+    font-weight: 600;
+}
+
+.balance-hint {
+    margin: 0 12px 6px;
+    font-size: .78rem;
+    opacity: .7;
+}

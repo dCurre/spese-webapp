@@ -78,13 +78,20 @@
                     <i class="fa" [ngClass]="balanceOpen ? 'fa-chevron-up' : 'fa-chevron-down'"></i>
                 </div>
                 <div class="balance-rows" [class.open]="balanceOpen">
+                    <div class="balance-toggle" *ngIf="balanceByPurchase.length">
+                        <button type="button" [class.active]="!perPurchase" (click)="perPurchase = false">Meno bonifici</button>
+                        <button type="button" [class.active]="perPurchase" (click)="perPurchase = true">Per spesa</button>
+                    </div>
+                    <div class="balance-hint" *ngIf="balanceByPurchase.length">
+                        {{perPurchase ? 'Ognuno rimborsa chi ha comprato, per la sua quota di ogni spesa.' : 'Il minor numero di bonifici per pareggiare i conti.'}}
+                    </div>
                     <div *ngIf="!expensesLoaded" class="skeleton-rows">
                         <div class="skeleton-row" *ngFor="let i of [1,2,3]"></div>
                     </div>
                     <div *ngIf="expensesLoaded && balanceDetails.length === 0" class="balance-empty">
                         <i class="fa fa-check-circle"></i> Nessun saldo da regolare
                     </div>
-                    <div class="balance-row" *ngFor="let b of balanceDetails">
+                    <div class="balance-row" *ngFor="let b of shownBalance">
                         <span class="balance-name">{{b.buyer}}</span>
                         <span class="balance-arrow"><i class="fa fa-arrow-right"></i></span>
                         <span class="balance-name">{{b.receiver}}</span>
@@ -201,10 +208,17 @@
                     <i class="fa" [ngClass]="balanceOpen ? 'fa-chevron-up' : 'fa-chevron-down'"></i>
                 </div>
                 <div class="balance-rows" [class.open]="balanceOpen">
+                    <div class="balance-toggle" *ngIf="balanceByPurchase.length">
+                        <button type="button" [class.active]="!perPurchase" (click)="perPurchase = false">Meno bonifici</button>
+                        <button type="button" [class.active]="perPurchase" (click)="perPurchase = true">Per spesa</button>
+                    </div>
+                    <div class="balance-hint" *ngIf="balanceByPurchase.length">
+                        {{perPurchase ? 'Ognuno rimborsa chi ha comprato, per la sua quota di ogni spesa.' : 'Il minor numero di bonifici per pareggiare i conti.'}}
+                    </div>
                     <div *ngIf="expensesLoaded && balanceDetails.length === 0" class="balance-empty">
                         <i class="fa fa-check-circle"></i> Nessun saldo da regolare
                     </div>
-                    <div class="balance-row" *ngFor="let b of balanceDetails">
+                    <div class="balance-row" *ngFor="let b of shownBalance">
                         <span class="balance-name">{{b.buyer}}</span>
                         <span class="balance-arrow"><i class="fa fa-arrow-right"></i></span>
                         <span class="balance-name">{{b.receiver}}</span>

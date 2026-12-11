@@ -44,6 +44,7 @@ export class ExpenseListDetailsComponent implements OnInit, OnDestroy {
   protected sortAsc = false;
 
   protected balanceDetails: SaldoDetails[] = [];
+  protected balanceByPurchase: SaldoDetails[] = [];
   protected balanceTotals: { name: string; amount: number }[] = [];
   protected balanceOpen = window.innerWidth > 768;
   protected drawerOpen = false;
@@ -96,6 +97,7 @@ export class ExpenseListDetailsComponent implements OnInit, OnDestroy {
         this.expensesListTotalAmount = MathUtils.totalAmount(res.expenses);
         this.expensesLoaded = true;
         this.balanceDetails = balance.balance;
+        this.balanceByPurchase = balance.by_purchase ?? [];
         this.balanceTotals = balance.totals;
       },
       error: (e) => console.error('ExpenseListDetailsComponent.loadData: ', e)
@@ -111,6 +113,7 @@ export class ExpenseListDetailsComponent implements OnInit, OnDestroy {
         this.expenses = res.expenses;
         this.expensesListTotalAmount = MathUtils.totalAmount(res.expenses);
         this.balanceDetails = balance.balance;
+        this.balanceByPurchase = balance.by_purchase ?? [];
         this.balanceTotals = balance.totals;
       },
       error: (e) => console.error('ExpenseListDetailsComponent.reloadExpenses: ', e)

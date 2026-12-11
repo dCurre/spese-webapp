@@ -36,6 +36,13 @@ export class ExpenseListViewComponent {
   @Input() expensesListTotalAmount: number = 0;
   @Input() isPersonal: boolean = false;
   @Input() balanceDetails: SaldoDetails[] = [];
+  // Vista alternativa "per spesa": ognuno rimborsa chi ha comprato (vuota con backend vecchi).
+  @Input() balanceByPurchase: SaldoDetails[] = [];
+  protected perPurchase = false;
+
+  get shownBalance(): SaldoDetails[] {
+    return this.perPurchase && this.balanceByPurchase.length ? this.balanceByPurchase : this.balanceDetails;
+  }
   @Input() balanceTotals: { name: string; amount: number }[] = [];
   @Input() loggedUserId: number | null = null;
 
