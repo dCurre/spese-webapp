@@ -1,0 +1,73 @@
+#!/usr/bin/env bash
+#
+# pre-push — bump AUTOMATICO della patch della versione a ogni push (come spese-app e spese-ms).
+#
+# La versione sta in package.json, package-lock.json e appVersion di environment.prod.ts:
+#   1. Se tra i commit da pushare la versione di package.json è già cambiata → non ribumpa.
+#   2. Altrimenti incrementa la patch nei tre file e fa `--amend` sull'ultimo commit, con il
+#      messaggio "[x.y.z] - <messaggio>": la versione viaggia NELLO STESSO commit del codice.
+#   3. Aborta il push corrente e rilancia lui il push del nuovo HEAD → a GitHub arriva UN SOLO
+#      push (UN SOLO deploy). L'`error: failed to push` finale è ATTESO.
+#
+# Attivazione (una tantum dopo un clone):  git config core.hooksPath scripts/hooks
+
+set -euo pipefail
+
+# Evita ricorsione quando l'hook rilancia il push.
+if [ "${WEBAPP_REPUSH:-}" = "1" ]; then
+  exit 0
+fi
+
+remote_name="$1"
+cd "$(git rev-parse --show-toplevel)"
+
+zero="0000000000000000000000000000000000000000"
+local_sha=""
+remote_sha=""
+remote_ref=""
+while read -r lref lsha rref rsha; do
+  [ "$lsha" = "$zero" ] && continue   # cancellazione di branch
+  local_sha="$lsha"
+  remote_ref="$rref"
+  remote_sha="$rsha"
+  break
+done
+[ -n "$local_sha" ] || exit 0
+
+version_at() { git show "$1:package.json" 2>/dev/null | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{try{console.log(JSON.parse(s).version)}catch{console.log('')}})"; }
+
+CURRENT=$(node -p "require('./package.json').version")
+if [ "$remote_sha" != "$zero" ] && [ "$(version_at "$remote_sha")" != "$CURRENT" ]; then
+  exit 0   # versione già cambiata nei commit da pushare
+fi
+
+NEW_VERSION=$(node -e "const [a,b,c]=process.argv[1].split('.').map(Number);console.log(a+'.'+b+'.'+(c+1))" "$CURRENT")
+
+node -e "
+const fs=require('fs');const v=process.argv[1];
+for (const f of ['package.json','package-lock.json']) {
+  const j=JSON.parse(fs.readFileSync(f,'utf8'));
+  j.version=v; if (j.packages && j.packages['']) j.packages[''].version=v;
+  fs.writeFileSync(f, JSON.stringify(j,null,2)+'\n');
+}
+const p='src/environments/environment.prod.ts';
+fs.writeFileSync(p, fs.readFileSync(p,'utf8').replace(/appVersion: '[^']*'/, \"appVersion: '\"+v+\"'\"));
+" "$NEW_VERSION"
+git add package.json package-lock.json src/environments/environment.prod.ts
+
+# Messaggio "[NEW_VERSION] - <originale>", togliendo un eventuale prefisso già presente.
+OLD_SUBJECT=$(git log -1 --pretty=%s)
+OLD_BODY=$(git log -1 --pretty=%b)
+CLEAN_SUBJECT=$(printf '%s' "$OLD_SUBJECT" | sed -E 's/^\[[0-9]+\.[0-9]+\.[0-9]+\] - //')
+NEW_SUBJECT="[${NEW_VERSION}] - ${CLEAN_SUBJECT}"
+if [ -n "$OLD_BODY" ]; then
+  git commit --amend --quiet -m "$NEW_SUBJECT" -m "$OLD_BODY"
+else
+  git commit --amend --quiet -m "$NEW_SUBJECT"
+fi
+
+echo "pre-push: versione ${CURRENT} -> ${NEW_VERSION} (inclusa nell'ultimo commit)." >&2
+echo "pre-push: rilancio il push del commit aggiornato..." >&2
+WEBAPP_REPUSH=1 git push "$remote_name" "HEAD:${remote_ref}"
+echo "pre-push: push completato dall'hook (versione bumpata). Il push originale è stato annullato apposta." >&2
+exit 1
